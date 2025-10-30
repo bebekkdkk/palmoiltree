@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaniCare - Deteksi Pohon Kelapa Sawit</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">
+                <i class="fas fa-tree"></i>
+                <h1>TaniCare</h1>
+            </div>
+            <p class="subtitle">Sistem Deteksi Pohon Kelapa Sawit dengan AI</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <h2>Upload Gambar</h2>
+                    </div>
+                    <div class="card-body">
+                        <form id="uploadForm" enctype="multipart/form-data">
+                            <!-- File Upload Area -->
+                            <div class="upload-area" id="uploadArea">
+                                <i class="fas fa-image"></i>
+                                <p>Klik atau seret gambar ke sini</p>
+                                <span class="file-info">Format: PNG, JPG, JPEG, BMP, TIFF (Max 16MB)</span>
+                                <input type="file" id="fileInput" name="file" accept="image/*" hidden>
+                            </div>
+
+                            <!-- Preview Area -->
+                            <div class="preview-area" id="previewArea" style="display: none;">
+                                <img id="previewImage" src="" alt="Preview">
+                                <button type="button" class="btn-remove" id="btnRemove">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+
+                            <!-- Parameters -->
+                            <div class="parameters">
+                                <h3><i class="fas fa-sliders-h"></i> Parameter Deteksi</h3>
+                                <div class="param-group">
+                                    <div class="param-item">
+                                        <label for="confidence">
+                                            <i class="fas fa-bullseye"></i> Confidence Threshold
+                                            <span class="param-value" id="confValue">0.25</span>
+                                        </label>
+                                        <input type="range" id="confidence" name="confidence" 
+                                               min="0.05" max="0.95" step="0.05" value="0.25">
+                                        <div class="param-help">
+                                            <small>Semakin tinggi, semakin ketat filter deteksi</small>
+                                        </div>
+                                    </div>
+
+                                    <div class="param-item">
+                                        <label for="iou">
+                                            <i class="fas fa-layer-group"></i> IoU Threshold (Overlapping)
+                                            <span class="param-value" id="iouValue">0.45</span>
+                                        </label>
+                                        <input type="range" id="iou" name="iou" 
+                                               min="0.1" max="0.9" step="0.05" value="0.45">
+                                        <div class="param-help">
+                                            <small>Mengatur filter untuk objek yang tumpang tindih</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <button type="submit" class="btn-primary" id="btnDetect">
+                                <i class="fas fa-search"></i> Deteksi Pohon
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Loading Section -->
+            <section class="loading-section" id="loadingSection" style="display: none;">
+                <div class="loading-spinner">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>Memproses gambar...</p>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-line"></i>
+                        <h2>Hasil Deteksi</h2>
+                    </div>
+                    <div class="card-body">
+                        <!-- Summary Stats -->
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <i class="fas fa-tree"></i>
+                                <div class="stat-content">
+                                    <h3 id="totalTrees">0</h3>
+                                    <p>Total Pohon</p>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <i class="fas fa-percentage"></i>
+                                <div class="stat-content">
+                                    <h3 id="avgConfidence">0%</h3>
+                                    <p>Rata-rata Confidence</p>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <i class="fas fa-sliders-h"></i>
+                                <div class="stat-content">
+                                    <h3 id="usedConfidence">0.25</h3>
+                                    <p>Threshold Digunakan</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Result Image -->
+                        <div class="result-image-container">
+                            <img id="resultImage" src="" alt="Hasil Deteksi">
+                        </div>
+
+                        <!-- Detections Table -->
+                        <div class="detections-table">
+                            <h3><i class="fas fa-list"></i> Detail Deteksi</h3>
+                            <div class="table-responsive">
+                                <table id="detectionsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Kelas</th>
+                                            <th>Confidence</th>
+                                            <th>Posisi (X, Y)</th>
+                                            <th>Radius</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="detectionsTableBody">
+                                        <!-- Will be populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Download Button -->
+                        <div class="action-buttons">
+                            <button class="btn-secondary" id="btnDownload">
+                                <i class="fas fa-download"></i> Download Hasil
+                            </button>
+                            <button class="btn-primary" id="btnNewDetection">
+                                <i class="fas fa-plus"></i> Deteksi Baru
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 TaniCare. Sistem Deteksi Pohon Kelapa Sawit dengan YOLOv11</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
